@@ -60,4 +60,4 @@ node tools/monkey.mjs        # des centaines de clics au hasard (ordinateur et t
 
 Code : `src/` (moteur vanilla JS, un seul HTML produit par esbuild). Le code pur (conjugueur, générateurs, anti-répétition, placement, SRS, correcteur) est dans `src/engine/`, `src/placement.js`, `src/srs.js` et `src/writing/`, et testé dans `tests/`.
 
-Licences des données et bibliothèques tierces : `THIRD_PARTY.md`.
+Licence : le code et le contenu originaux sont sous licence MIT (`LICENSE`). Les données et bibliothèques tierces gardent leur propre licence : `THIRD_PARTY.md`.
