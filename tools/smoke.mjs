@@ -1,6 +1,7 @@
 // Browser smoke test: walks through the main flows and reports console errors.
 // Usage: node tools/smoke.mjs dist/test-standalone.html [--shots]
 import { chromium } from "playwright-core";
+import { micArgs } from "./fake-mic.mjs";
 import { resolve } from "node:path";
 import { mkdirSync, existsSync } from "node:fs";
 
@@ -10,7 +11,7 @@ const outDir = resolve("shots");
 mkdirSync(outDir, { recursive: true });
 
 const CANDIDATES = [process.env.PW_CHROME, "/opt/pw-browsers/chromium-1194/chrome-linux/chrome", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].filter(Boolean);
-const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)) });
+const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)), args: micArgs() });
 const errors = [];
 
 // Fake speech synthesis so the audio paths run headless.
@@ -305,8 +306,11 @@ async function run({ name, viewport, scheme, tts, placement = false }) {
   await ctx.close();
 }
 
-await run({ name: "mobile-light", viewport: { width: 390, height: 844 }, scheme: "light", tts: true });
-await run({ name: "desktop-dark", viewport: { width: 1280, height: 860 }, scheme: "dark", tts: false, placement: true });
+// Two independent players side by side.
+await Promise.all([
+  run({ name: "mobile-light", viewport: { width: 390, height: 844 }, scheme: "light", tts: true }),
+  run({ name: "desktop-dark", viewport: { width: 1280, height: 860 }, scheme: "dark", tts: false, placement: true }),
+]);
 await browser.close();
 console.log(errors.length ? errors.join("\n") : "NO ERRORS");
 process.exit(errors.length ? 1 : 0);

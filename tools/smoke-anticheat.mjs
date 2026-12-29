@@ -1,6 +1,7 @@
 // Anti-cheat laugh: leaving the app during a question (phones), screenshot shortcuts (computers), the alerts
 // counted in the profile, and the cases that must stay quiet. Usage: node tools/smoke-anticheat.mjs [index.html] [--shots]
 import { chromium } from "playwright-core";
+import { micArgs } from "./fake-mic.mjs";
 import { resolve } from "node:path";
 import { existsSync, mkdirSync } from "node:fs";
 
@@ -8,7 +9,7 @@ const file = resolve(process.argv[2] && !process.argv[2].startsWith("--") ? proc
 const shots = process.argv.includes("--shots");
 mkdirSync("shots", { recursive: true });
 const CANDIDATES = [process.env.PW_CHROME, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].filter(Boolean);
-const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)) });
+const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)), args: micArgs() });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
 const page = await ctx.newPage();
 page.setDefaultTimeout(8000);
@@ -66,8 +67,8 @@ await step("leaving the app outside a question: no laugh", async () => {
   if (await laughShown()) throw new Error("laughed on the map");
 });
 
-await page.click("text=Prépa C2");
-await page.click(".c2-part >> text=Part 4");
+await page.click(".tool-card:has-text('Conjugueur')");
+await page.click("text=M'entraîner sur ce verbe");
 await page.waitForSelector(".quiz .gap-box").catch(async (e) => {
   await page.screenshot({ path: "shots/anticheat-fail-part4.png" });
   console.log(errors.join("\n"));
@@ -180,6 +181,7 @@ await step("Tower: leaving the app during a fight loses it, after the laugh", as
   await page.click(".dialog >> text=Quitter");
   await page.clock.runFor(500);
   await patch((s) => {
+    s.settings.micTold = true;
     for (let L = 1; L <= 11; L++) s.bosses[L] = { defeated: true, at: new Date().toISOString() };
     s.tower = null;
   });

@@ -23,7 +23,10 @@ export function loadDictionary(encoded = globalThis.window?.__DICT__ || "") {
   return TIER.size;
 }
 
-const ensure = () => TIER || loadDictionary();
+const ensure = () => {
+  if (!TIER) loadDictionary(); // returns a size, not the dictionary
+  return TIER;
+};
 export const dictionaryReady = () => ensure().size > 0;
 
 const CONTRACTED = new Set(["i'm", "i'd", "i'll", "i've", "you're", "you'd", "you'll", "you've", "he's", "he'd", "he'll", "she's", "she'd", "she'll", "it's", "it'd", "it'll", "we're", "we'd", "we'll", "we've", "they're", "they'd", "they'll", "they've", "that's", "that'll", "there's", "there'd", "there'll", "here's", "what's", "what'd", "where's", "who's", "who'd", "who'll", "how's", "let's", "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't", "haven't", "hasn't", "hadn't", "won't", "wouldn't", "can't", "couldn't", "shouldn't", "mustn't", "needn't", "mightn't", "shan't", "ain't", "y'all", "o'clock", "ma'am", "would've", "could've", "should've", "might've", "must've", "everyone's", "somebody's", "someone's", "nobody's", "everybody's", "it'd've"]);

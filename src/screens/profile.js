@@ -62,7 +62,7 @@ export function profileScreen(view) {
         listProfiles().length > 1 ? h("button", { type: "button", class: "btn btn-small btn-ghost", onClick: () => go("who") }, "Changer de joueur") : h("button", { type: "button", class: "btn btn-small btn-ghost", onClick: () => go("onboarding", { adding: true }) }, "Ajouter un membre de la famille"),
       ),
       h("div", { class: "pstats" }, stat(state.xp.toLocaleString("fr-CA"), "XP"), stat(streakAlive(), "jours de suite"), stat(passed, "stations réussies"), stat(wordsLearned(), "mots réussis"), stat(`${acc} %`, "de bonnes réponses"), stat(`${minutes} min`, "de réflexion"), stat(mistakeCount(), "erreurs à revoir"), stat(Object.values(state.bosses).filter((b) => b.defeated && !b.placed).length, "boss battus"), stat(alertCount(), "alertes Chikh Faycal")),
-      alertCount() ? h("p", { class: "set-help alerts-help" }, `Alertes : captures d'écran ou sorties de l'appli pendant une question. Dernière : ${new Date(state.alerts[state.alerts.length - 1].at).toLocaleString("fr-CA")}.`) : null,
+      alertCount() ? h("p", { class: "set-help alerts-help" }, `Alertes : captures d'écran, sorties de l'appli ou voix pendant une question. Dernière : ${new Date(state.alerts[state.alerts.length - 1].at).toLocaleString("fr-CA")}.`) : null,
       h("h2", { class: "section-title" }, "Badges"),
       h("div", { class: "badges" }, BADGES.map((b) => h("div", { class: `badge ${state.badges[b.id] ? "got" : ""}` }, h("span", { class: "badge-ic", html: icon(state.badges[b.id] ? "trophy" : "lock") }), h("strong", null, b.name), h("small", null, b.desc)))),
       h("h2", { class: "section-title" }, "Réglages"),

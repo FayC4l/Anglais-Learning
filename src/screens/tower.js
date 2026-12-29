@@ -1,8 +1,8 @@
 // The Tower of Chikh Faycal (level 12): 50 floors, a boss on each, 200 hearts, dramatic losses, the C2 at the top.
 // The player only ever sees 5 floors and the final boss: every floor won past the 5th makes a new one appear.
-import { h, icon, sleep, reducedMotion, dialog } from "../ui.js";
+import { h, icon, sleep, reducedMotion } from "../ui.js";
 import { EXTRA, unitById } from "../content.js";
-import { state, tower, recordTowerFloor, startTowerFloor, towerRevealed, towerPrompt, levelUnlocked, checkBadges } from "../store.js";
+import { state, tower, recordTowerFloor, examLost, startTowerFloor, towerRevealed, towerPrompt, levelUnlocked, checkBadges } from "../store.js";
 import { FLOORS, TOWER_LIVES, TOWER_LEVEL, VISIBLE, floorSpec, visibleTop, surprise, heartBar, BLOCKS } from "../tower.js";
 import { go } from "../router.js";
 import { runQuiz, scoreOf } from "../runner.js";
@@ -12,7 +12,9 @@ import { confetti, flash, shake, burst } from "../fx.js";
 import { mentorSays, mentorFaceHtml, quip } from "../humor.js";
 import { createMonster } from "./boss.js";
 import { printCertificate } from "./dashboard.js";
-import { alertCount, guardLeaving } from "../anticheat.js";
+import { alertCount, guardLeaving, silenceGate } from "../anticheat.js";
+import { finalLobby, pendingScreen } from "./final.js";
+import { finalScore, PASS_PERCENT } from "../exam/format.js";
 
 export const REWARD = "un jeu PlayStation de ton choix + 25 $";
 
@@ -27,7 +29,9 @@ const floorTitle = (s) => (s.kind === "final" ? "Boss final : le C2" : s.kind ==
 export function towerScreen(view) {
   if (!levelUnlocked(TOWER_LEVEL)) return go("map");
   const t = tower();
-  if (t.won) return victory(view);
+  // The reward only shows once Faycal has checked the candidate (screens/final.js).
+  if (t.won && t.verified) return victory(view);
+  if (t.won || t.exam?.status === "passed") return pendingScreen(view);
   if (t.pending && t.pending === t.floor) {
     fled(t.pending);
     return undefined;
@@ -49,13 +53,13 @@ export function towerScreen(view) {
       h(
         "div",
         { class: "tower-rules" },
-        h("p", null, h("strong", null, `${top} étages, un boss à chaque étage${grown ? " (pour l'instant)" : ". C'est tout, promis"}. `), "Conjugaison et grammaire de plus en plus dures, un boss d'expression écrite tous les 5 étages, puis le boss final : l'examen blanc du C2 Proficiency."),
+        h("p", null, h("strong", null, `${top} étages, un boss à chaque étage${grown ? " (pour l'instant)" : ". C'est tout, promis"}. `), "Conjugaison et grammaire de plus en plus dures, un boss d'expression écrite tous les 5 étages, puis le boss final : l'examen C2 complet, en 3 épreuves (environ 4 h en tout, pauses permises entre les épreuves)."),
         h("p", null, h("strong", null, `${TOWER_LIVES} cœurs pour toute la montée. `), "Chaque boss perdu, abandonné ou fui (appli quittée ou page fermée en plein combat) coûte un cœur. Plus de cœurs : la tour s'effondre et tu recommences à l'étage 1."),
         h("p", { class: "tower-reward" }, "🎮 ", h("strong", null, "Au sommet : "), `le C2… et ${REWARD}.`),
         t.resets ? h("p", { class: "tower-resets" }, `La tour s'est déjà effondrée ${t.resets} fois. Elle se souvient de toi.`) : null,
       ),
       mentorSays(welcomeLine(t), "", t.lives <= Math.ceil(TOWER_LIVES / 10) ? "warning" : "welcome"),
-      h("button", { type: "button", class: "btn btn-primary btn-xl tower-go", onClick: () => startFloor(view, t.floor) }, s.kind === "final" ? "Affronter le boss final" : `Affronter l'étage ${t.floor} : ${floorTitle(s)}`),
+      h("button", { type: "button", class: "btn btn-primary btn-xl tower-go", onClick: () => startFloor(view, t.floor) }, s.kind === "final" ? (t.exam ? "Continuer l'examen final" : "Affronter le boss final") : `Affronter l'étage ${t.floor} : ${floorTitle(s)}`),
       h("div", { class: "tower-shaft" }, list),
     ),
   );
@@ -77,7 +81,7 @@ function floorItem(view, t, n, fresh = false) {
     "li",
     { class: `tower-floor ${st} kind-${s.kind}${fresh ? " is-new" : ""}`, "data-n": s.kind === "final" ? "boss" : n },
     h("span", { class: "tf-n" }, s.kind === "final" ? "★" : n),
-    h("span", { class: "tf-title" }, floorTitle(s), s.kind === "writing" ? h("small", null, ` · ${s.pass}/20 minimum`) : s.kind === "conj" ? h("small", null, ` · ${s.count} questions`) : h("small", null, " · 200 points Cambridge")),
+    h("span", { class: "tf-title" }, floorTitle(s), s.kind === "writing" ? h("small", null, ` · ${s.pass}/20 minimum`) : s.kind === "conj" ? h("small", null, ` · ${s.count} questions`) : h("small", null, ` · ${PASS_PERCENT} % au score final`)),
     h("span", { class: "tf-state", html: st === "done" ? icon("check") : st === "now" ? icon("play") : icon("lock") }),
   );
   if (st === "now") li.addEventListener("click", () => startFloor(view, n));
@@ -149,8 +153,8 @@ function startFloor(view, n) {
   if (n !== t.floor) return;
   if (surprise(t)) return go("tower"); // the new floor is introduced first
   const s = floorSpec(n);
-  if (s.kind === "writing") return writingFloor(n, s);
-  if (s.kind === "final") return finalFloor(view);
+  if (s.kind === "writing") return writingFloor(view, n, s);
+  if (s.kind === "final") return finalLobby(view);
   return floorIntro(view, n, s);
 }
 
@@ -172,13 +176,19 @@ function floorIntro(view, n, s) {
         h("li", null, h("span", { html: icon("book") }), `${s.count} questions : ${s.tenses.length ? "conjugaison" : "grammaire"} et révisions.`),
         h("li", null, h("span", { html: icon("heart") }), `${s.hearts} erreurs et tu perds le combat (et un cœur de la tour).`),
         h("li", null, h("span", { html: icon("clock") }), s.extraTime ? `Chrono serré, mais ${s.extraTime} secondes de bonus par question. Quitter l'appli ou fermer la page en plein combat = combat perdu.` : "Le chrono est plus court que dans le reste du jeu. Quitter l'appli ou fermer la page en plein combat = combat perdu."),
+        h("li", null, h("span", { html: icon("mic") }), "Silence total : le micro écoute s'il y a une voix. La première est un avertissement, ensuite la question est perdue."),
       ),
       reviseLinks(s),
       start,
     ),
   );
   const monster = createMonster(canvas, (n % 11) + 1);
-  start.addEventListener("click", () => {
+  start.addEventListener("click", async () => {
+    start.disabled = true;
+    const ready = await silenceGate();
+    if (!start.isConnected) return; // left while the phone was asking for the microphone
+    start.disabled = false;
+    if (!ready) return;
     monster.stop();
     fight(view, n, s);
   });
@@ -270,7 +280,7 @@ function fight(view, n, s) {
 
 /** The page was closed (or left) during a boss: it counts as a defeat. */
 async function fled(n) {
-  const r = recordTowerFloor(n, false);
+  const r = n >= FLOORS ? examLost("page fermée pendant une épreuve") : recordTowerFloor(n, false);
   checkBadges();
   await drama(r, n >= FLOORS ? "Tu as quitté l'examen final avant la fin. Dans la tour, fuir = perdre." : `Tu as quitté le combat de l'étage ${n} avant la fin. Dans la tour, fuir = perdre.`);
   go("tower");
@@ -311,7 +321,8 @@ export function newWritingSubject(n) {
 }
 
 /** Writing floors: a prompt of the right level, corrected by the workshop; the mark decides. */
-function writingFloor(n, s) {
+let opening = false;
+async function writingFloor(view, n, s) {
   const prompts = floorPrompts(s);
   if (!prompts.length) return go("tower");
   let id = towerPrompt(n, () => prompts[Math.floor(Math.random() * prompts.length)].id);
@@ -321,57 +332,17 @@ function writingFloor(n, s) {
     delete tower().prompts[n];
     id = towerPrompt(n, () => prompts[Math.floor(Math.random() * prompts.length)].id);
   }
-  go("writing", { promptId: id, tower: n });
-}
-
-/** The top: the full C2 Proficiency mock exam; 200 on the Cambridge scale wins the Tower. */
-async function finalFloor(view) {
-  const ok = await dialog({
-    title: "Le boss final",
-    body: "<p>L'examen blanc <strong>complet</strong> du C2 Proficiency : Reading & Use of English puis Listening (environ 2 h). Ta dernière copie d'écriture C2 compte aussi.</p><p>Il faut <strong>200</strong> sur l'échelle Cambridge pour vaincre la tour. Sinon, tu perds un cœur.</p><p><strong>Une fois commencé, abandonner, quitter l'appli ou fermer la page = un cœur perdu.</strong> Prévois deux heures au calme.</p>",
-    actions: [{ label: "Plus tard", value: false }, { label: "Je suis prêt(e)", value: true, primary: true }],
-  });
-  if (!ok) return;
-  startTowerFloor(FLOORS);
-  const { towerFinal } = await import("./c2.js");
-  let over = false;
-  const unguard = guardLeaving(async (laughed) => {
-    if (over) return;
-    over = true;
-    unguard();
-    const r = recordTowerFloor(FLOORS, false);
-    checkBadges();
-    await laughed;
-    await drama(r, "Tu as quitté l'appli pendant l'examen final : c'est un examen perdu.");
-    go("tower");
-  });
-  towerFinal(
-    view,
-    async (scale) => {
-      if (over) return;
-      over = true;
-      unguard();
-      const r = recordTowerFloor(FLOORS, scale >= 200);
-      checkBadges();
-      if (r.event === "victory") return victory(view, scale);
-      await drama(r, `Score : ${scale}. Il fallait 200.`);
-      go("tower");
-    },
-    async () => {
-      if (over) return;
-      over = true;
-      unguard();
-      const r = recordTowerFloor(FLOORS, false);
-      checkBadges();
-      await drama(r, "Abandonner l'examen final, c'est le perdre.");
-      go("tower");
-    },
-  );
+  if (opening) return; // tapped twice
+  opening = true;
+  const here = view.firstElementChild;
+  const ready = await silenceGate().finally(() => (opening = false));
+  if (ready && here?.isConnected) go("writing", { promptId: id, tower: n });
 }
 
 /** The end of the game. */
-function victory(view, scale) {
+export function victory(view) {
   const t = tower();
+  const score = t.exam?.status === "passed" ? finalScore(t.exam.results) : null;
   view.replaceChildren(
     h(
       "div",
@@ -379,7 +350,8 @@ function victory(view, scale) {
       h("p", { class: "eyebrow" }, "La Tour de Chikh Faycal"),
       h("div", { class: "victory-trophy", html: icon("trophy") }),
       h("h1", { class: "results-title" }, "C2 ATTEINT !"),
-      scale ? h("p", { class: "results-line" }, `${scale} sur l'échelle Cambridge.`) : null,
+      score ? h("p", { class: "results-line victory-score" }, h("strong", null, `Score final : ${score.percent} %`), ` · ${score.scale} sur l'échelle Cambridge`) : null,
+      h("p", { class: "tower-signed" }, h("span", { html: icon("check") }), `Vérifié par Faycal le ${new Date(t.verified?.at || Date.now()).toLocaleDateString("fr-CA")}`),
       h("div", { class: "victory-reward" }, h("span", { class: "victory-pad" }, "🎮 💵"), h("p", null, h("strong", null, "Ta récompense : "), `${REWARD}.`), h("p", { class: "set-help" }, `Montre cet écran à Faycal. Gagné le ${new Date(t.wonAt || Date.now()).toLocaleDateString("fr-CA")}${t.resets ? `, après ${t.resets} effondrement${t.resets > 1 ? "s" : ""} de la tour` : ", sans jamais faire tomber la tour"}. Alertes de triche : ${alertCount()}.`)),
       mentorSays(`Cinquante étages. Oui, ${FLOORS} : je t'ai menti dès le cinquième, et tu as tout grimpé quand même. Le C2. Je n'ai plus rien à t'apprendre… Enfin si, mais je vais faire semblant. Je suis fier de toi.`, "", "love"),
       h("div", { class: "result-actions" }, h("button", { type: "button", class: "btn btn-primary btn-xl", onClick: () => printCertificate("C2") }, "Imprimer mon certificat C2"), h("button", { type: "button", class: "btn btn-ghost", onClick: () => go("map") }, "Retour au réseau")),
@@ -403,21 +375,22 @@ const DRAMA_LINES = [
 /** The dramatic film when a heart is lost — or the whole Tower collapses. */
 export async function drama(r, extra = "") {
   const collapse = r.event === "collapse";
+  const kept = r.event === "kept"; // only the exam is lost (the Tower had already been conquered)
   const calm = reducedMotion();
   const line = DRAMA_LINES[Math.floor(Math.random() * DRAMA_LINES.length)];
   const btn = h("button", { type: "button", class: "btn btn-xl drama-btn", hidden: true }, collapse ? "Tout recommencer" : "Me relever");
   const rubble = collapse ? h("div", { class: "drama-rubble", "aria-hidden": "true" }, Array.from({ length: 18 }, (_, i) => h("span", { style: { "--x": `${(i * 37) % 100}%`, "--d": `${(i % 6) * 0.18}s`, "--r": `${((i * 53) % 90) - 45}deg` } }))) : null;
   const overlay = h(
     "div",
-    { class: `drama ${collapse ? "collapse" : "life"}`, role: "alertdialog", "aria-label": collapse ? "La tour s'effondre" : "Un cœur perdu" },
+    { class: `drama ${collapse ? "collapse" : "life"}`, role: "alertdialog", "aria-label": collapse ? "La tour s'effondre" : kept ? "Examen perdu" : "Un cœur perdu" },
     h("div", { class: "drama-bar top" }),
     rubble,
     h(
       "div",
       { class: "drama-stage" },
-      collapse ? h("h2", { class: "drama-title glitch", "data-text": "LA TOUR S'EFFONDRE" }, "LA TOUR S'EFFONDRE") : h("div", { class: "drama-heart", html: `<span class="half left">${icon("heart")}</span><span class="half right">${icon("heart")}</span>` }),
+      collapse ? h("h2", { class: "drama-title glitch", "data-text": "LA TOUR S'EFFONDRE" }, "LA TOUR S'EFFONDRE") : kept ? h("h2", { class: "drama-title" }, "EXAMEN PERDU") : h("div", { class: "drama-heart", html: `<span class="half left">${icon("heart")}</span><span class="half right">${icon("heart")}</span>` }),
       h("div", { class: "drama-face", html: mentorFaceHtml(collapse ? "crying" : "worried") }),
-      h("p", { class: "drama-line" }, collapse ? `Plus aucun cœur. Retour à l'étage 1. Tes ${TOWER_LIVES} cœurs te sont rendus.` : `−1 cœur. Il t'en reste ${r.lives} sur ${TOWER_LIVES}.`),
+      h("p", { class: "drama-line" }, collapse ? `Plus aucun cœur. Retour à l'étage 1. Tes ${TOWER_LIVES} cœurs te sont rendus.` : kept ? "Tu gardes ton étage et tous tes cœurs. Il te faut un nouveau code pour réessayer." : `−1 cœur. Il t'en reste ${r.lives} sur ${TOWER_LIVES}.`),
       extra ? h("p", { class: "drama-sub" }, extra) : null,
       h("p", { class: "drama-sub" }, collapse ? `Effondrement n°${tower().resets}. ${line}` : line),
       btn,

@@ -85,7 +85,7 @@ export function map(view) {
     tool("refresh", "Entraînement du jour", "Répétition espacée : mots, verbes, erreurs", "daily", "var(--l5)", due ? `${due} à revoir` : "nouveaux mots"),
     tool("spell", "Atelier d'écriture", "Rédige, l'algorithme corrige et note sur 20", "writing", "var(--l7)"),
     tool("book", "Conjugueur", "Tous les verbes, tous les temps", "conjugator", "var(--l4)"),
-    EXTRA.c2uoe || EXTRA.c2papers ? tool("trophy", "Prépa C2", "Cambridge C2 Proficiency, examens blancs", "c2", "var(--l12)") : null,
+    EXTRA.c2uoe || EXTRA.c2papers ? tool("trophy", "Prépa C2", "3 épreuves chronométrées, format Cambridge", "c2", "var(--l12)") : null,
     tool("sparkle", "Mes compétences", "Ton profil et tes certificats", "dashboard", "var(--l9)"),
   );
   const joke = jokeOfTheDay(currentLevel());
@@ -209,7 +209,7 @@ function towerLineEl(L, lvl) {
     { class: "line-head" },
     h("span", { class: "bullet" }, L),
     h("div", { class: "line-name" }, h("h3", null, "La Tour de Chikh Faycal"), h("p", null, `${visibleTop(t)} étages + le boss final · ${lvl.cefr}`)),
-    h("span", { class: "line-progress" }, t.won ? h("span", { class: "done-badge", html: icon("check") }) : `${t.floor - 1}/${visibleTop(t)}`),
+    h("span", { class: "line-progress" }, t.won && t.verified ? h("span", { class: "done-badge", html: icon("check") }) : `${t.floor - 1}/${visibleTop(t)}`),
   );
   const card = h(
     "button",
@@ -221,7 +221,7 @@ function towerLineEl(L, lvl) {
       go("tower");
     } },
     h("span", { class: "tower-card-floors", "aria-hidden": "true" }, Array.from({ length: 10 }, (_, i) => h("span", { class: i < Math.floor(((t.floor - 1) / visibleTop(t)) * 10) ? "on" : "" }))),
-    h("span", { class: "tower-card-text" }, h("strong", null, unlocked ? (t.won ? "Tour conquise : C2 !" : t.floor >= FLOORS ? "Le boss final" : `Étage ${t.floor} / ${visibleTop(t)}`) : "Fermée"), h("small", null, unlocked ? `${t.lives} cœurs · conjugaison, grammaire, écriture, puis le C2` : `${VISIBLE} étages, un boss de conjugaison, de grammaire ou d'écriture à chaque étage, puis le C2.`)),
+    h("span", { class: "tower-card-text" }, h("strong", null, unlocked ? (t.won && t.verified ? "Tour conquise : C2 !" : t.won || t.exam?.status === "passed" ? "En attente de Faycal" : t.exam ? "Examen final en cours" : t.floor >= FLOORS ? "Le boss final" : `Étage ${t.floor} / ${visibleTop(t)}`) : "Fermée"), h("small", null, unlocked ? `${t.lives} cœurs · conjugaison, grammaire, écriture, puis le C2` : `${VISIBLE} étages, un boss de conjugaison, de grammaire ou d'écriture à chaque étage, puis le C2.`)),
     unlocked && !t.won ? h("span", { class: "boss-lives", html: heartsHtml(t.lives) }) : null,
   );
   const section = h("section", { class: `line tower-line ${unlocked ? "" : "locked"} ${t.won ? "complete" : ""}`, style, id: `line-${L}` }, head, card);

@@ -1,6 +1,7 @@
 // Monkey test: hundreds of random clicks and inputs all over the app (desktop and phone), reporting every page error.
 // Usage: node tools/monkey.mjs [index.html] [--steps 600] [--seed 1]
 import { chromium } from "playwright-core";
+import { micArgs } from "./fake-mic.mjs";
 import { resolve } from "node:path";
 import { existsSync, mkdirSync } from "node:fs";
 
@@ -11,7 +12,7 @@ let seed = Number(arg("--seed", 1));
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 mkdirSync("shots", { recursive: true });
 const CANDIDATES = [process.env.PW_CHROME, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].filter(Boolean);
-const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)) });
+const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)), args: micArgs() });
 const errors = [];
 
 async function run(label, viewport) {
@@ -38,6 +39,7 @@ async function run(label, viewport) {
     const g = JSON.parse(localStorage.getItem("mission-bilingue:global"));
     const key = `mission-bilingue:p:${g.activeId}`;
     const s = JSON.parse(localStorage.getItem(key));
+    s.settings.micTold = true;
     for (let L = 1; L <= 11; L++) s.bosses[L] = { defeated: true, at: new Date().toISOString() };
     s.units["3.1"] = { passed: true, best: 0.9, stars: 1 };
     s.mistakes["3.1:v1"] = { n: 2, at: new Date().toISOString() };

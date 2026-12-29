@@ -202,8 +202,79 @@ intéressants pour des adultes comme des ados.
 - reading6 : **3** textes ; `parts` contient le texte avec **7** `{gap}` ; `options` = **8** paragraphes (7 + 1 intrus) ;
   `answer[i]` = index dans `options` du paragraphe du i-ème trou ; tous distincts.
 - reading7 : **3** jeux ; 4 à 6 sections ; **10** affirmations à associer (chaque section utilisée au moins une fois).
-- listening : **8** enregistrements (2 par partie 1-4) ; `lines` lues par la synthèse vocale (pas de chiffres, pas
-  d'abréviations) ; parties 1 et 3 : 3 choix ; partie 2 : 4 choix ; partie 4 : 4 choix ; 3 à 6 questions.
+- listening : **12** enregistrements (2 en parties 1 et 3, 4 en parties 2 et 4 ; jamais moins de 2 par partie) ;
+  `lines` lues par la synthèse vocale (pas de chiffres, pas d'abréviations). Deux formes possibles : une liste
+  `questions` (QCM : 3 à 6 questions ; 3 choix en parties 1 et 3, 4 choix en parties 2 et 4) ou une liste `tasks`
+  (textes à compléter et associations, voir ci-dessous).
 - writing : **8** sujets (3 part 1 « essay » avec deux `texts` à résumer et évaluer, 240-280 mots ; 5 part 2 :
   article, letter, report, review, essay — 280-320 mots) ; `model` respecte la fourchette.
 - speaking : **12** sujets (4 par partie 1-3), `useful` = 4-6 expressions utiles.
+
+### Listening : `tasks`
+
+Le format du vrai examen : phrases à compléter en partie 2, cinq personnes à associer en partie 4. Modèles à suivre :
+`l-09` à `l-12`.
+```json
+{
+  "id": "l-09", "part": 2, "title": "The bell founder",
+  "context": "You will hear a bell founder called Imogen Hale talking about her craft.",
+  "cast": { "Imogen": "f" },
+  "lines": [ { "who": "Imogen", "en": "…" } ],
+  "tasks": [
+    { "type": "gap", "instruction": "Complete the sentences with a word or short phrase.",
+      "items": [ { "before": "Before working with bells, Imogen trained as a", "after": ".", "answer": ["baker"] } ] }
+  ]
+}
+```
+```json
+{ "type": "match", "instruction": "Task One: what led each speaker to start learning?",
+  "options": ["a challenge from a relative", "a wish to understand a family document", "… (8 en tout)"],
+  "answer": [2, 0, 3, 5, 1] }
+```
+```json
+{ "type": "mc", "questions": [ { "q": "…", "choices": ["…", "…", "…"], "answer": 0, "explain": "…" } ] }
+```
+
+| `type` | Partie | Contenu |
+|---|---|---|
+| `gap` | 2 | `items` : **9** phrases à trou (`before` + réponse + `after`) |
+| `match` | 4 | **5** personnes, **8** `options` (3 intrus) ; `answer[i]` = index dans `options` pour la i-ème personne, dans l'ordre où elles parlent ; 5 index distincts. Deux tâches `match` par enregistrement, sur les mêmes personnes |
+| `mc` | 1 et 3 | des QCM ; **seulement dans les sujets de l'examen final** (3 choix en partie 1, 4 en partie 3). Dans `c2-papers.json`, le validateur le refuse : utiliser `questions` |
+
+- `context` : une phrase en anglais, affichée avant l'écoute dans les épreuves (à défaut, c'est `title`).
+- `gap` : `answer[0]` doit être **dit mot pour mot** dans `lines` ; les autres réponses sont des variantes acceptées.
+  L'orthographe compte (britannique ou américaine). L'app ignore un article tapé au début (a, an, the, some) : le mettre
+  dans `before`, jamais dans `answer`. `after` est obligatoire (au moins `"."`) ; pas d'espace au bord de `before` et
+  `after`, l'app l'ajoute.
+- `match` : exactement 5 noms différents dans `who`.
+- `instruction` est affichée pour `match` ; pour `gap`, l'app affiche sa propre consigne en français.
+- Pas d'`explain` pour `gap` et `match` : la correction montre la bonne réponse et la transcription.
+- Dans les épreuves, l'ordre des `choices` et des `options` est mélangé : jamais de choix du genre « A et B » ou « les
+  deux premiers ».
+- Une épreuve blanche tire deux QCM de partie 1, un `gap` de partie 2, un QCM de partie 3 et un `match` de partie 4. Les
+  QCM des parties 2 et 4 (`l-03`, `l-04`, `l-07`, `l-08`) ne servent qu'à l'entraînement : tout nouvel enregistrement
+  de ces parties utilise `tasks`.
+
+### Listening : `cast` (les voix)
+
+`cast` donne à chaque nom de `who` une voix de femme (`"f"`) ou d'homme (`"m"`) : `{ "Speaker 1": "f", "Speaker 2": "m" }`.
+La deuxième femme reçoit la deuxième voix de femme de l'appareil, et ainsi de suite. Mettre **tous** les noms : sans
+`cast`, seuls `Woman`, `Man`, `Ruth` et `Mateo` sont reconnus, les autres prennent les voix à tour de rôle. Si
+l'appareil n'a qu'une voix anglaise, elle lit tout le monde : le texte doit rester compréhensible sans changement de
+voix.
+
+### Listening : enregistrements (facultatifs)
+
+Un fichier MP3 remplace la synthèse vocale. Sans fichier, les voix de l'appareil lisent `lines` ; on peut mélanger les deux.
+
+| Pour | Fichier | Ensuite |
+|---|---|---|
+| Entraînement et épreuves blanches | `audio/c2/<id>.mp3` | `npm run build` |
+| Examen final | `private/audio/<id>.mp3` | `node tools/seal-exam.mjs`, puis `npm run build` |
+
+- Le nom du fichier est l'`id` exact de l'enregistrement, avec l'extension `.mp3` en minuscules. Dans les sujets de
+  l'examen, un `id` ne sert qu'une fois, tous sujets confondus.
+- Le MP3 contient l'enregistrement **une seule fois** : l'app le passe deux fois.
+- `lines` reste obligatoire et doit correspondre mot pour mot au MP3 (vérification des réponses, transcription).
+- Un enregistrement de l'examen ne va **jamais** dans `audio/c2/`, qui est publié en clair : `seal-exam.mjs` le chiffre
+  dans `audio/exam/`, sous un nom au hasard.

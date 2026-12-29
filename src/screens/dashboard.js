@@ -31,9 +31,10 @@ export function skillScore(id) {
 /** Best CEFR band reached: levels beaten, placement test, C2 mock exam. */
 export function cefrEstimate() {
   let best = -1;
-  for (const [L, b] of Object.entries(state.bosses)) if (b.defeated) best = Math.max(best, BANDS.indexOf(LEVEL_BAND(Number(L))));
+  // The C2 (and its certificate) needs the Tower exam checked by Faycal, or the three mock papers at 200 or more.
+  for (const [L, b] of Object.entries(state.bosses)) if (b.defeated && (Number(L) < 12 || state.tower?.verified)) best = Math.max(best, BANDS.indexOf(LEVEL_BAND(Number(L))));
   if (state.placement) best = Math.max(best, BANDS.indexOf(state.placement.band) - 1);
-  if (state.c2?.mock?.scale >= 200) best = 5;
+  if (state.c2?.mock?.v === 2 && state.c2.mock.papers.every((p) => p.scale >= 200)) best = 5;
   return best >= 0 ? BANDS[best] : "—";
 }
 

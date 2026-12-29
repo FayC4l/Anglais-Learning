@@ -12,9 +12,10 @@ import { dictionaryReady } from "../writing/spell.js";
 import { quip, mentorSays } from "../humor.js";
 import { currentLevel } from "./daily.js";
 import { floorSpec, copiedShare, surprise } from "../tower.js";
+import { markEssay, C2_LEVEL } from "../exam/writing.js";
 import { recordTowerFloor, tower } from "../store.js";
 import { drama, newWritingSubject } from "./tower.js";
-import { guardQuestion } from "../anticheat.js";
+import { guardQuestion, watchVoices, silenceGate } from "../anticheat.js";
 
 const RANGE = (L) => (L <= 2 ? [25, 60] : L <= 4 ? [50, 100] : L <= 6 ? [80, 140] : L <= 8 ? [120, 180] : L <= 10 ? [160, 240] : [220, 320]);
 const CEFR_OF = (L) => (L <= 2 ? "A1" : L <= 4 ? "A2" : L <= 6 ? "B1" : L <= 9 ? "B2" : L <= 11 ? "C1" : "C2");
@@ -100,8 +101,8 @@ function editor(view, p, initial, tw, changed = false) {
       "div",
       { class: "writing" },
       h("div", { class: "topbar" }, h("button", { type: "button", class: "icon-btn", "aria-label": "Retour", html: icon("back"), onClick: () => (save(), tw ? go("tower") : back(p)) }), h("span", { class: "topbar-title" }, tw ? `La Tour · étage ${tw}` : p.c2 ? "Prépa C2 · Writing" : "Atelier d'écriture")),
-      tw ? h("div", { class: "tower-banner" }, h("strong", null, `Boss d'écriture de l'étage ${tw}. `), `Il faut au moins ${floorSpec(tw).pass}/20. Raté = un cœur de la tour en moins. Recopier le modèle ne marche pas : le correcteur le détecte. Quitter l'appli fait changer le sujet.`) : null,
-      changed ? h("div", { class: "tower-banner ko w-new-subject" }, h("strong", null, "Tu as quitté l'appli : nouveau sujet ! "), "Ton texte est gardé, mais il doit maintenant répondre à ce sujet-ci.") : null,
+      tw ? h("div", { class: "tower-banner" }, h("strong", null, `Boss d'écriture de l'étage ${tw}. `), `Il faut au moins ${floorSpec(tw).pass}/20. Raté = un cœur de la tour en moins. Recopier le modèle ne marche pas : le correcteur le détecte. Quitter l'appli ou parler à quelqu'un fait changer le sujet.`) : null,
+      changed ? h("div", { class: "tower-banner ko w-new-subject" }, h("strong", null, "Appli quittée ou voix entendue : nouveau sujet ! "), "Ton texte est gardé, mais il doit maintenant répondre à ce sujet-ci.") : null,
       promptCard(p),
       h("label", { class: "field-label", for: "w-text" }, "Ton texte"),
       area,
@@ -111,6 +112,7 @@ function editor(view, p, initial, tw, changed = false) {
   );
   setTimeout(() => area.focus(), 100);
   if (tw) {
+    watchVoices();
     // Leaving the app during the writing boss draws a new subject: an essay asked to an AI for the old one is useless.
     const unguard = guardQuestion(() => {
       unguard();
@@ -167,6 +169,9 @@ const towerSecret = (id) => { const t = state.tower; return !!t && !t.won && Obj
 function report(view, p, text, tw) {
   const a = analyze(text, p);
   const s = score(a, p);
+  // C2 tasks: correct English is not enough, the level of the language itself is marked (exam/writing.js).
+  const c2 = p.c2 ? markEssay(text, p) : null;
+  if (c2) Object.assign(s, { total: c2.total, criteria: c2.criteria });
   // Tower writing boss: the mark (and no copy of the model) decides.
   const copied = tw && p.model ? copiedShare(text, p.model) > 0.35 : false;
   const towerPass = tw ? !copied && s.total >= floorSpec(tw).pass : false;
@@ -220,7 +225,9 @@ function report(view, p, text, tw) {
               : [h("strong", null, copied ? "Copie du modèle détectée. " : `Raté : ${s.total}/20, il fallait ${floorSpec(tw).pass}/20. `), tr.event === "collapse" ? "La tour s'est effondrée." : `Il te reste ${tr.lives} cœurs.`],
           )
         : null,
-      h("div", { class: "w-score" }, ring, h("div", null, bars, h("p", { class: "set-help" }, `Ton texte ressemble à un niveau `, h("strong", null, s.textBand), ` · ${a.words} mots · ${a.issues.length} remarque${a.issues.length > 1 ? "s" : ""}. La langue compte un peu plus que les autres critères, comme aux vrais examens.`))),
+      h("div", { class: "w-score" }, ring, h("div", null, bars, c2 ? h("p", { class: "set-help" }, "Richesse de la langue : ", h("strong", null, `${Math.round(c2.level * 100)} %`), ` (il en faut ${C2_LEVEL * 100} pour le C2) · ${a.words} mots · ${a.issues.length} remarque${a.issues.length > 1 ? "s" : ""}. À l'examen, 12/20 donne `, h("strong", null, "200"), " sur l'échelle Cambridge.") : h("p", { class: "set-help" }, `Ton texte ressemble à un niveau `, h("strong", null, s.textBand), ` · ${a.words} mots · ${a.issues.length} remarque${a.issues.length > 1 ? "s" : ""}. La langue compte un peu plus que les autres critères, comme aux vrais examens.`))),
+      c2?.limits.length ? h("div", { class: "tower-banner ko" }, h("strong", null, "Ce qui bloque ta note"), c2.limits.map((l) => h("p", null, l))) : null,
+      c2?.structures.length ? h("p", { class: "set-help" }, "Structures avancées repérées : ", c2.structures.join(", "), ".") : null,
       mentorSays(quip(s.total >= 14 ? "writing_good" : "writing_bad")),
       h("h2", { class: "section-title" }, "Ton texte corrigé"),
       h("div", { class: "w-legend" }, Object.entries(CAT_FR).map(([k, v]) => (byCat[k] ? h("span", { class: `w-err ${CAT_CLASS[k]}` }, `${v} (${byCat[k].length})`) : null))),
@@ -240,7 +247,13 @@ function report(view, p, text, tw) {
         { class: "result-actions" },
         tw && (towerPass || tr.event === "collapse")
           ? h("button", { type: "button", class: "btn btn-primary btn-xl", onClick: () => go("tower") }, towerPass ? (surprise(tower()) ? "Affronter le boss final" : `Monter à l'étage ${tw + 1}`) : "Retour à la tour")
-          : h("button", { type: "button", class: "btn btn-primary btn-xl", onClick: () => editor(view, p, text, tw && tr.event === "life" ? tw : undefined) }, tw ? "Corriger mon texte et retenter (un cœur si raté)" : "Corriger mon texte et resoumettre"),
+          : h("button", { type: "button", class: "btn btn-primary btn-xl", onClick: async (e) => {
+                const btn = e.currentTarget;
+                btn.disabled = true;
+                const ready = !tw || (await silenceGate());
+                btn.disabled = false;
+                if (ready && btn.isConnected) editor(view, p, text, tw && tr.event === "life" ? tw : undefined);
+              } }, tw ? "Corriger mon texte et retenter (un cœur si raté)" : "Corriger mon texte et resoumettre"),
         aiBtn,
         h("button", { type: "button", class: "btn btn-ghost", onClick: () => (tw ? go("tower") : back(p)) }, tw ? "Retour à la tour" : "Autre sujet"),
       ),

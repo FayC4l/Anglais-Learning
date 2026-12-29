@@ -1,7 +1,7 @@
 // Progress of the active profile: persistence, unlocking rules, XP, streaks, badges, save codes.
 import { LEVELS } from "./content.js";
 import { readJSON, writeJSON, profileKey } from "./storage.js";
-import { freshTower, recordFloor, newestTower, topUpLives, TOWER_LEVEL } from "./tower.js";
+import { freshTower, recordFloor, newestTower, topUpLives, TOWER_LEVEL, FLOORS } from "./tower.js";
 
 /** One difficulty for the whole site (the management zone is gone): "moyenne +++". */
 export const FIXED_DIFFICULTY = { label: "Moyenne +++", pass: 0.85, time: 0.9, hearts: 3, replays: 2, desc: "85 % pour réussir, chrono serré, 3 cœurs contre les boss." };
@@ -512,6 +512,90 @@ export function recordTowerFloor(n, win) {
   save();
   flushSave();
   return r;
+}
+
+// ---------- The final exam (top floor of the Tower) ----------
+
+// The exam lives inside the Tower, so the device register protects it too: an older save cannot bring a paper back.
+// Access codes already used on this device: { "E07": id of the exam it opened }.
+const CODE_REGISTER = "mission-bilingue:exam-codes";
+export const codeOwner = (id) => (readJSON(CODE_REGISTER) || {})[id] || "";
+export function burnCode(id, owner) {
+  writeJSON(CODE_REGISTER, { ...(readJSON(CODE_REGISTER) || {}), [id]: owner });
+}
+const saveExam = () => {
+  stampTower();
+  save();
+  flushSave();
+};
+
+/** Starts an exam with an access code. */
+export function examStart({ form, code }) {
+  const t = tower();
+  const id = freshTower().id;
+  burnCode(code, id);
+  t.exam = { id, form, code, status: "running", at: new Date().toISOString(), results: {} };
+  saveExam();
+  return t.exam;
+}
+/** Cheating alerts of the exam are kept with it: an older save brought back does not erase them. */
+export function examAlert(alert) {
+  const x = state.tower?.exam;
+  if (x?.status !== "running") return;
+  x.alerts = [...(x.alerts || []), alert].slice(-100);
+  stampTower();
+}
+/** A paper is marked. */
+export function examPaper(paper, result) {
+  const t = tower();
+  t.exam.results[paper] = { ...result, at: new Date().toISOString() };
+  t.pending = 0;
+  saveExam();
+}
+/** The final score reaches the bar: Faycal's check is the last step (a heart cannot be lost any more). */
+export function examPassed() {
+  const t = tower();
+  t.exam.status = "passed";
+  t.exam.passedAt = new Date().toISOString();
+  t.pending = 0;
+  saveExam();
+}
+/** The Tower was already conquered with the old exam: only the exam is sat again, the floor and the hearts are safe. */
+export const towerSafe = (t = tower()) => !!t.oldWonAt;
+/** The exam is over and lost (score under the bar, app left, refused at the check): a heart, a new code next time. */
+export function examLost(reason, percent = null) {
+  const t = tower();
+  const x = t.exam;
+  if (x) {
+    const scales = Object.fromEntries(Object.values(x.results).flatMap((r) => Object.entries(r.skills).map(([k, s]) => [k, s.scale])));
+    t.exams = [...(t.exams || []), { form: x.form, code: x.code, at: x.at, reason, percent, scales }].slice(-20);
+    t.exam = null;
+  }
+  if (towerSafe(t)) {
+    t.pending = 0;
+    touchStreak();
+    saveExam();
+    return { event: "kept", lives: t.lives, floor: t.floor };
+  }
+  return recordTowerFloor(FLOORS, false);
+}
+/** Faycal has checked the candidate and signed with a validation code: the Tower is won. */
+export function signVictory(code) {
+  const t = tower();
+  t.verified = { at: new Date().toISOString(), code };
+  if (t.won) {
+    saveExam(); // won before the new exam existed: the date of that victory stays
+    return { event: "victory", lives: t.lives, floor: FLOORS };
+  }
+  return recordTowerFloor(FLOORS, true);
+}
+/** A victory won with the old exam is put aside to sit the new one (no heart lost). */
+export function retakeFinal() {
+  const t = tower();
+  t.oldWonAt = t.wonAt;
+  Object.assign(t, { won: false, wonAt: "", floor: FLOORS, pending: 0, exam: null });
+  if (state.bosses[TOWER_LEVEL]) state.bosses[TOWER_LEVEL].defeated = false;
+  saveExam();
 }
 
 // ---------- Placement ----------

@@ -2,16 +2,17 @@
 // correction (right → counted right, wrong → corrected) instead of counting as wrong. The page clock is
 // fast-forwarded, so the test does not wait for real. Usage: node tools/smoke-timeout.mjs
 import { chromium } from "playwright-core";
+import { micArgs } from "./fake-mic.mjs";
 import { execSync } from "node:child_process";
 import { resolve } from "node:path";
 import { existsSync, mkdirSync } from "node:fs";
 import { gapWords } from "../src/fill.js";
 
-execSync("node build.mjs", { env: { ...process.env, MB_TEST: "1", OUT_PREFIX: "test" }, stdio: "ignore" });
-const file = resolve("dist/test-standalone.html");
+execSync("node build.mjs", { env: { ...process.env, MB_TEST: "1", OUT_PREFIX: "timeout" }, stdio: "ignore" });
+const file = resolve("dist/timeout-standalone.html");
 mkdirSync("shots", { recursive: true });
 const CANDIDATES = [process.env.PW_CHROME, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].filter(Boolean);
-const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)) });
+const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)), args: micArgs() });
 const ctx = await browser.newContext({ viewport: { width: 1100, height: 860 }, reducedMotion: "reduce" });
 const page = await ctx.newPage();
 page.setDefaultTimeout(8000);
@@ -39,9 +40,9 @@ await page.click("text=Monter à bord");
 await page.click("text=Je débute de zéro");
 await page.waitForSelector(".map");
 
-// Part 4 of the C2 preparation: six fill-in transformations in the normal quiz runner.
-await page.click("text=Prépa C2");
-await page.click(".c2-part >> text=Part 4");
+// Ten fill-in questions on one verb, in the normal quiz runner.
+await page.click(".tool-card:has-text('Conjugueur')");
+await page.click("text=M'entraîner sur ce verbe");
 await page.waitForSelector(".quiz .gap-box");
 
 /** Types into the boxes of the current question (without pressing Enter). */

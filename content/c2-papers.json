@@ -1363,6 +1363,403 @@
           "explain": "Le téléphone vibre parce que son patron écrit à vingt-deux heures : rien ne changera tant que ces attentes au travail resteront."
         }
       ]
+    },
+    {
+      "id": "l-09",
+      "part": 2,
+      "title": "The bell founder",
+      "context": "You will hear a bell founder called Imogen Hale talking about her craft.",
+      "cast": {
+        "Imogen": "f"
+      },
+      "lines": [
+        {
+          "who": "Imogen",
+          "en": "People assume I must have grown up beside a church, or at least in a musical family. In fact I trained as a baker, and I still think the two trades have a great deal in common: heat, timing, and a complete absence of second chances."
+        },
+        {
+          "who": "Imogen",
+          "en": "I came to bells by accident. I was delivering bread to a workshop on the edge of town when I noticed that the floor was shaking. They were tuning a bell the size of a small car, and I simply forgot to leave. The owner, instead of throwing me out, handed me a broom, and that broom was my first tool in the trade."
+        },
+        {
+          "who": "Imogen",
+          "en": "A bell begins as an empty space. We build a mould out of clay, sand and, strange as it sounds, goat hair, which burns away and leaves tiny channels for the gas to escape. Without those channels the metal traps bubbles, and a bell with bubbles does not ring. It coughs."
+        },
+        {
+          "who": "Imogen",
+          "en": "The metal itself is mostly copper, with roughly a fifth part of tin. Tin is what gives the voice its brightness, but it also makes the bell brittle, so every founder walks a line between beauty and breakage."
+        },
+        {
+          "who": "Imogen",
+          "en": "Visitors love the pouring, naturally. It takes about four minutes and looks magnificent. What they don't see is the waiting. A large bell has to stay in the ground for a week or more, because if it cools too fast it will crack, and nobody, however experienced, can tell what is happening down there. I find that harder than any physical work."
+        },
+        {
+          "who": "Imogen",
+          "en": "Then comes the tuning. Contrary to what most people believe, we never add metal. We turn the bell upside down and shave thin rings from the inside, listening after each pass. You can always take off a little more; you can never put it back. My teacher used to say that the most valuable thing in the workshop was hesitation."
+        },
+        {
+          "who": "Imogen",
+          "en": "Every bell sounds several notes at once, and the lowest of them, which we call the hum, goes on long after the others have died away. When I test a bell, that's the note I wait for. If the hum is sour, no amount of charm in the upper notes will save it."
+        },
+        {
+          "who": "Imogen",
+          "en": "These days a good half of our work is repair rather than casting. The usual culprit isn't age, or weather, but the clapper, the part that strikes the bell. If it hits the same spot for a century, it wears a hollow there. Often the cure is simply to turn the bell a little, so that it's struck somewhere fresh."
+        },
+        {
+          "who": "Imogen",
+          "en": "I'm asked whether I sign my bells. I do, but on the inside, where only the pigeons and the next founder will ever read it. I rather like that. The message is not for the public. It's a letter to a colleague who hasn't been born yet."
+        }
+      ],
+      "tasks": [
+        {
+          "type": "gap",
+          "instruction": "Complete the sentences with a word or short phrase.",
+          "items": [
+            {
+              "before": "Before working with bells, Imogen trained as a",
+              "after": ".",
+              "answer": [
+                "baker"
+              ]
+            },
+            {
+              "before": "The first tool she was given in the workshop was a",
+              "after": ".",
+              "answer": [
+                "broom"
+              ]
+            },
+            {
+              "before": "The mould contains clay, sand and",
+              "after": ", which lets the gas escape.",
+              "answer": [
+                "goat hair",
+                "goat's hair"
+              ]
+            },
+            {
+              "before": "Adding",
+              "after": "to the copper makes the sound brighter but the bell more fragile.",
+              "answer": [
+                "tin"
+              ]
+            },
+            {
+              "before": "Imogen finds the",
+              "after": "harder than any physical work.",
+              "answer": [
+                "waiting"
+              ]
+            },
+            {
+              "before": "According to her teacher, the most valuable thing in the workshop was",
+              "after": ".",
+              "answer": [
+                "hesitation"
+              ]
+            },
+            {
+              "before": "The lowest note, which lasts longest, is known as the",
+              "after": ".",
+              "answer": [
+                "hum"
+              ]
+            },
+            {
+              "before": "When a bell needs repair, the part most often to blame is the",
+              "after": ".",
+              "answer": [
+                "clapper"
+              ]
+            },
+            {
+              "before": "Imogen describes her hidden signature as a",
+              "after": "to a future colleague.",
+              "answer": [
+                "letter"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l-10",
+      "part": 2,
+      "title": "Reading the ice",
+      "context": "You will hear a mountain guide called Tomas Rydell talking about crossing glaciers.",
+      "cast": {
+        "Tomas": "m"
+      },
+      "lines": [
+        {
+          "who": "Tomas",
+          "en": "When I tell people I guide groups across glaciers, they picture something frozen, in every sense: a landscape where nothing moves. The first thing I teach is that a glacier is really a river, only one that has all the time in the world."
+        },
+        {
+          "who": "Tomas",
+          "en": "My own teacher wasn't a climber at all but a postman, who crossed the ice twice a week to reach a village on the far side. He carried letters, medicine and, on one occasion, a wedding cake. He never owned a map of the glacier, because, as he put it, any map would be a portrait of somebody who had since left."
+        },
+        {
+          "who": "Tomas",
+          "en": "What he relied on was colour. White ice is full of air and usually safe. Blue ice is dense and slippery, but honest. The one to fear is grey, because grey means water is at work underneath."
+        },
+        {
+          "who": "Tomas",
+          "en": "The cracks, the crevasses, get all the attention, and the open ones are really no trouble: you see them, you walk round them. It's the snow bridges that kill people, those smooth stretches that look like the easiest path of all. I tell my groups to be suspicious of comfort."
+        },
+        {
+          "who": "Tomas",
+          "en": "We test the surface with a pole, and here beginners always make the same mistake. They look at the hole. They should be paying attention to the sound. Solid snow answers with a dull thud. If the pole goes quiet, you step back, and you do it slowly."
+        },
+        {
+          "who": "Tomas",
+          "en": "People ask what the most important piece of equipment is, expecting me to say the rope, or the ice axe. I say sunglasses. I've never lost anyone to a crevasse, but I once led a man down by the hand for six hours because he'd gone temporarily blind."
+        },
+        {
+          "who": "Tomas",
+          "en": "Of course the job has changed. The route I learned as a boy no longer exists; where there was ice, there's now a lake. We've had to move the starting point uphill three times. The hut where the walk used to begin is now a café with a rather sad view."
+        },
+        {
+          "who": "Tomas",
+          "en": "Some of my colleagues have become pessimists, and I understand them. My own response has been to keep a diary. Every crossing, I write down where the edge is. It began as a private habit, but last year a university asked for copies, since nobody else had measured it so regularly."
+        },
+        {
+          "who": "Tomas",
+          "en": "At the end of a crossing I ask the group for one minute of silence. Not out of respect, or not only. If you're quiet, you can hear the glacier creak. After that, no one ever calls it a landscape again. They tend to use the word neighbour."
+        }
+      ],
+      "tasks": [
+        {
+          "type": "gap",
+          "instruction": "Complete the sentences with a word or short phrase.",
+          "items": [
+            {
+              "before": "Tomas tells beginners to think of a glacier as a kind of",
+              "after": ".",
+              "answer": [
+                "river"
+              ]
+            },
+            {
+              "before": "The man who taught him to cross the ice worked as a",
+              "after": ".",
+              "answer": [
+                "postman"
+              ]
+            },
+            {
+              "before": "Ice that looks",
+              "after": "is dangerous because there is water beneath it.",
+              "answer": [
+                "grey",
+                "gray"
+              ]
+            },
+            {
+              "before": "He believes the greatest danger comes from",
+              "after": "rather than open cracks.",
+              "answer": [
+                "snow bridges"
+              ]
+            },
+            {
+              "before": "When testing the surface, beginners should concentrate on the",
+              "after": ".",
+              "answer": [
+                "sound"
+              ]
+            },
+            {
+              "before": "In his view, the most important equipment is a pair of",
+              "after": ".",
+              "answer": [
+                "sunglasses"
+              ]
+            },
+            {
+              "before": "Part of the route he learned as a boy has been replaced by a",
+              "after": ".",
+              "answer": [
+                "lake"
+              ]
+            },
+            {
+              "before": "A university has asked for copies of his",
+              "after": ".",
+              "answer": [
+                "diary"
+              ]
+            },
+            {
+              "before": "After hearing the ice, people tend to describe the glacier as a",
+              "after": ".",
+              "answer": [
+                "neighbour",
+                "neighbor"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l-11",
+      "part": 4,
+      "title": "Learning late",
+      "context": "You will hear five short extracts in which people talk about learning something new as adults.",
+      "cast": {
+        "Speaker 1": "f",
+        "Speaker 2": "m",
+        "Speaker 3": "f",
+        "Speaker 4": "m",
+        "Speaker 5": "f"
+      },
+      "lines": [
+        {
+          "who": "Speaker 1",
+          "en": "My daughter was taking cello lessons, and I used to sit in the corridor with a magazine. One day the teacher put her head round the door and said there was a spare instrument, if I was bored. I wasn't bored, I was terrified, but I went in. What I hadn't bargained for was how my daughter would react. She became my strictest critic and my greatest supporter. At fifteen, she'd hardly been speaking to me. Now we argue about Bach."
+        },
+        {
+          "who": "Speaker 2",
+          "en": "I'd told everyone for years that I was going to learn Italian, until my brother-in-law bet me a hundred euros that I'd never get past the first chapter. Well. I've got a stubborn streak. Three years on, I read novels in it. The money went on a dictionary. What I value most, funnily enough, isn't the Italian. It's that I finally understand how my own language works. I'd been speaking it for fifty years without once looking under the bonnet."
+        },
+        {
+          "who": "Speaker 3",
+          "en": "After the operation I was told to keep my hands moving, and the physiotherapist suggested pottery, more or less as a joke. I took her at her word. I was dreadful at it, and I still am, I should add. My bowls lean like drunks. But I'd spent thirty years in a job where a mistake meant a meeting, and here was a place where a mistake meant you squashed it and began again. I can't tell you what a relief it's been to be bad at something."
+        },
+        {
+          "who": "Speaker 4",
+          "en": "The factory closed, and there was a grant for retraining, so there I was at fifty-two, in a classroom full of teenagers, learning to write computer programs. I'd have taken a course in anything, frankly, as long as it was paid for. I expected to feel old. What I actually found was that the youngsters came to me, not about the programs, but about how to talk to a boss, how to say no. I'd never realised I knew anything worth passing on."
+        },
+        {
+          "who": "Speaker 5",
+          "en": "I came across my grandmother's recipe book when we were clearing the house, and I couldn't read a word of it, because she'd written it in the old script that nobody's taught any more. So I went to an evening class, purely to find out what she put in her plum cake. That was the plan. I've since read her letters, and her mother's. I now spend my weekends in archives, reading for other families. It's turned into a second career, and I haven't baked the cake yet."
+        }
+      ],
+      "tasks": [
+        {
+          "type": "match",
+          "instruction": "Task One: what led each speaker to start learning?",
+          "options": [
+            "a challenge from a relative",
+            "a wish to understand a family document",
+            "an unexpected invitation",
+            "medical advice",
+            "the need for a qualification to travel",
+            "losing a job",
+            "a television programme",
+            "a promise made to a friend"
+          ],
+          "answer": [
+            2,
+            0,
+            3,
+            5,
+            1
+          ]
+        },
+        {
+          "type": "match",
+          "instruction": "Task Two: what has each speaker gained from it?",
+          "options": [
+            "a new line of work",
+            "a closer family relationship",
+            "a better sense of direction in life",
+            "awareness of having something to teach",
+            "freedom from the fear of failure",
+            "a prize",
+            "insight into something already familiar",
+            "a wider circle of friends"
+          ],
+          "answer": [
+            1,
+            6,
+            4,
+            3,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l-12",
+      "part": 4,
+      "title": "The house move",
+      "context": "You will hear five short extracts in which people talk about moving house.",
+      "cast": {
+        "Speaker 1": "m",
+        "Speaker 2": "f",
+        "Speaker 3": "m",
+        "Speaker 4": "f",
+        "Speaker 5": "m"
+      },
+      "lines": [
+        {
+          "who": "Speaker 1",
+          "en": "We'd no intention of leaving. We adored that flat. But then the baby arrived, and shortly afterwards a second one, and we were storing the pushchair in the bath. So off we went to the suburbs. I was convinced I'd be bored to tears. And I hold my hands up: I was wrong. I know the names of everyone in the street, which in twelve years in the centre I never once managed."
+        },
+        {
+          "who": "Speaker 2",
+          "en": "The landlord sold the building, and we had eight weeks. Eight weeks! I'm a planner, so I made lists, and lists of lists. On the day itself the van went to the wrong town, and my lists were in the van. What still annoys me isn't the driver. It's that I'd packed the kettle first. Anyone will tell you: the kettle goes in last. I'll take that lesson to my grave."
+        },
+        {
+          "who": "Speaker 3",
+          "en": "My wife was offered a post in the north, the sort that comes up once in a lifetime, and there was never any question of her turning it down. I followed, cheerfully enough. I miss the light, though. Not the friends, they visit, and not the food. The evening light on the harbour. I've tried to describe it to people here, and they nod politely, the way you nod at someone else's dream."
+        },
+        {
+          "who": "Speaker 4",
+          "en": "When the children had gone, we were rattling around in six rooms, heating four of them for the benefit of the cat. So we chose somewhere tiny. Getting rid of things was meant to be the painful part. My sister had warned me I'd weep over every teaspoon. Weep? I felt ten years younger with each box that left the house. If I'd known, I'd have done it at forty."
+        },
+        {
+          "who": "Speaker 5",
+          "en": "It was the noise that did it. They opened a bar downstairs, and after a year of other people's birthdays I'd had enough. I found a cottage with nothing around it but sheep. Perfect silence. And do you know, I lay awake for a month. I'd listen to the nothing. I ended up buying a machine that plays the sound of traffic. My friends think I'm joking when I tell them."
+        }
+      ],
+      "tasks": [
+        {
+          "type": "match",
+          "instruction": "Task One: why did each speaker move?",
+          "options": [
+            "to be closer to elderly parents",
+            "a lack of space",
+            "a partner's career",
+            "a home that had become too large",
+            "a disagreement with a relative",
+            "being forced to leave",
+            "disturbance from a business",
+            "a wish to live near the sea"
+          ],
+          "answer": [
+            1,
+            5,
+            2,
+            3,
+            6
+          ]
+        },
+        {
+          "type": "match",
+          "instruction": "Task Two: what does each speaker say about the experience?",
+          "options": [
+            "I regret a small practical mistake.",
+            "I lost touch with my friends.",
+            "I had misjudged what the new place would be like.",
+            "I spent far more than I had planned.",
+            "I found it hard to adjust to what I had wanted.",
+            "I miss something others cannot appreciate.",
+            "I would not do it again.",
+            "I enjoyed what I had been told to dread."
+          ],
+          "answer": [
+            2,
+            0,
+            5,
+            7,
+            4
+          ]
+        }
+      ]
     }
   ],
   "writing": [

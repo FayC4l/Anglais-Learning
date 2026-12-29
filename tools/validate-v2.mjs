@@ -343,6 +343,20 @@ const validators = {
         if (!str(ln?.who) || !str(ln?.en)) err(`${W} line ${j}`, "who and en required");
         else if (/\d/.test(ln.en)) err(`${W} line ${j}`, "no digits (TTS)");
       });
+      if (l.tasks) {
+        // Sentence completion (part 2) and multiple matching (part 4), as in the real exam.
+        const said = clean(l.lines.map((x) => x.en).join(" "));
+        for (const t of l.tasks) {
+          if (t.type === "gap") {
+            if (t.items?.length !== 9) err(W, "sentence completion needs 9 items");
+            for (const g of t.items || []) if (!str(g.before) || !g.answer?.length || !said.includes(clean(g.answer[0]))) err(W, `gap "${g.before}": answer never said`);
+          } else if (t.type === "match") {
+            if (t.options?.length !== 8 || t.answer?.length !== 5 || new Set(t.answer).size !== 5 || !t.answer.every((k) => k >= 0 && k < 8)) err(W, "matching needs 8 options and 5 different answers");
+            if (new Set(l.lines.map((x) => x.who)).size !== 5) err(W, "matching needs 5 speakers");
+          } else err(W, `unknown task ${t.type}`);
+        }
+        return;
+      }
       const n = l.part === 1 || l.part === 3 ? 3 : 4;
       if (!Array.isArray(l.questions) || l.questions.length < 3 || l.questions.length > 6) err(W, "needs 3-6 questions");
       (l.questions || []).forEach((q, j) => {

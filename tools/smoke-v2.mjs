@@ -1,6 +1,7 @@
 // Browser smoke test of the V2 features: profiles, daily training, conjugator, writing, C2, dashboard, boss phases.
 // Usage: node tools/smoke-v2.mjs [index.html] [--shots]
 import { chromium } from "playwright-core";
+import { micArgs } from "./fake-mic.mjs";
 import { resolve } from "node:path";
 import { mkdirSync, existsSync } from "node:fs";
 
@@ -9,7 +10,7 @@ const shots = process.argv.includes("--shots");
 const outDir = resolve("shots");
 mkdirSync(outDir, { recursive: true });
 const CANDIDATES = [process.env.PW_CHROME, "/opt/pw-browsers/chromium-1194/chrome-linux/chrome", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].filter(Boolean);
-const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)) });
+const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)), args: micArgs() });
 const errors = [];
 
 const mockTTS = () => {
@@ -139,6 +140,7 @@ await step("writing workshop", async () => {
 await step("C2 parts", async () => {
   await page.click(".tool-card:has-text('Prépa C2')");
   await page.waitForSelector(".c2");
+  await page.waitForTimeout(700); // the screens fade into each other
   await shot("07-c2");
   await page.click(".c2-part:has-text('Part 1')");
   await page.waitForSelector(".c2-select");
@@ -146,23 +148,33 @@ await step("C2 parts", async () => {
   await page.click("text=Corriger");
   await page.waitForSelector(".c2-score");
   await shot("08-c2-part1");
-  await page.click("text=Continuer");
-  await page.waitForSelector(".results");
+  if ((await page.locator(".xm-rows li").count()) !== 8) throw new Error("8 corrected gaps expected");
   await page.click("text=Retour à la prépa C2");
   await page.click(".c2-part:has-text('Part 4')");
-  await page.waitForSelector(".q-lead");
+  await page.waitForSelector(".xm-kwt");
+  if ((await page.locator(".xm-kwt").count()) !== 6) throw new Error("6 transformations expected");
   await shot("09-c2-part4");
-  await page.locator(".quiz-top .icon-btn").click();
-  await page.click(".dialog >> text=Quitter");
-  await page.waitForSelector(".c2");
+  await page.click(".topbar .icon-btn");
+  await page.waitForSelector(".c2-parts");
   await page.click(".c2-part:has-text('Listening')");
+  if (!(await page.locator(".c2-ex >> text=Corriger").isDisabled())) throw new Error("the listening can be corrected without listening");
+  // The mock voice is instant: the app must notice that nothing was really played.
   await page.click("text=Écouter l'enregistrement");
-  await page.waitForTimeout(300);
-  for (const q of await page.locator(".c2-q").all()) await q.locator("input").first().check();
-  await page.click("text=Corriger");
-  await page.waitForSelector(".c2-score");
-  await page.click("text=Continuer");
+  await page.waitForSelector("text=Aucun son n'est sorti", { timeout: 20000 });
+  await page.click(".topbar .icon-btn");
+  await page.waitForSelector(".c2-parts");
+  // A mock paper: no answers while it lasts, everything corrected once handed in.
+  await page.click(".xm-paper.paper-R");
+  await page.click(".dialog >> text=Commencer");
+  await page.waitForSelector(".xm[data-paper=R]");
+  for (const s of await page.locator(".xm select").all()) await s.selectOption({ index: 1 });
+  await page.click(".xm-hand");
+  await page.locator(".dialog .btn-danger").click();
+  await page.waitForSelector(".c2-result .xm-review");
+  if ((await page.locator(".c2-result .xm-review").count()) !== 7) throw new Error("7 corrected parts expected");
+  await shot("09b-c2-mock-result");
   await page.click("text=Retour à la prépa C2");
+  await page.waitForSelector(".c2-parts");
   await page.click(".c2-part:has-text('Part 6')");
   await page.waitForSelector(".c2-options");
   await shot("10-c2-part6");

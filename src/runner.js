@@ -34,6 +34,7 @@ export function runQuiz(root, questions, opts = {}) {
   let combo = 0;
   let stopped = false;
   let lastTick = -1;
+  let forfeited = "";
 
   const segs = h("div", { class: "quiz-progress", style: { "--n": questions.length } }, questions.map(() => h("span", { class: "seg" })));
   const comboEl = h("div", { class: "combo", "aria-live": "polite" });
@@ -100,8 +101,11 @@ export function runQuiz(root, questions, opts = {}) {
   }
 
   // Leaving the app during a question cancels it: an answer brought back from an AI arrives too late.
-  const unguard = guardQuestion(() => {
-    if (current && !current.answered && !stopped) current.forfeit();
+  // So does a voice in the room.
+  const unguard = guardQuestion((why) => {
+    if (!current || current.answered || stopped) return;
+    forfeited = why;
+    current.forfeit();
   });
 
   function stop() {
@@ -157,7 +161,7 @@ export function runQuiz(root, questions, opts = {}) {
   }
 
   function showFeedback(q, ok, given, timedOut, stopAfter, auto = false, left = false) {
-    const title = left ? "Question annulée : tu as quitté l'appli." : auto ? (ok ? "Juste à temps ! Ta réponse a été envoyée." : "Temps écoulé : ta réponse a été corrigée.") : ok ? ENCOURAGE_OK[Math.floor(Math.random() * ENCOURAGE_OK.length)] : timedOut ? "Temps écoulé !" : ENCOURAGE_KO[Math.floor(Math.random() * ENCOURAGE_KO.length)];
+    const title = left ? (forfeited === "voice" ? "Question annulée : il y avait une voix." : "Question annulée : tu as quitté l'appli.") : auto ? (ok ? "Juste à temps ! Ta réponse a été envoyée." : "Temps écoulé : ta réponse a été corrigée.") : ok ? ENCOURAGE_OK[Math.floor(Math.random() * ENCOURAGE_OK.length)] : timedOut ? "Temps écoulé !" : ENCOURAGE_KO[Math.floor(Math.random() * ENCOURAGE_KO.length)];
     const hearBtn =
       q.expected && /[a-z]/i.test(q.expected) && q.kind !== "choose_fr" && q.kind !== "reading" && q.kind !== "listening"
         ? h("button", { type: "button", class: "icon-btn fb-hear", "aria-label": "Écouter la bonne réponse", html: icon("speaker"), onClick: () => speak(q.kind === "error" ? fixedSentence(q) : q.say || q.expected) })

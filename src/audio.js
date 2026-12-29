@@ -40,6 +40,21 @@ function chooseVoice(lang = "en") {
   return ranked.find((v) => NICE.test(v.name)) || ranked[0];
 }
 
+const FEMALE = /female|samantha|karen|moira|tessa|zira|susan|jenny|aria|libby|sonia|hazel|victoria|serena|kate|martha|catherine|fiona|allison|ava|nicky|joelle|emma|clara|natasha/i;
+const MALE = /\bmale|daniel|david|mark|george|ryan|guy|arthur|aaron|fred|oliver|thomas|rishi|james|gordon|liam|alex\b|nathan|evan|william|tom\b/i;
+
+/** Another voice for each person of a dialogue: `gender` ("f"/"m") when the device names its voices, else in turn. */
+function castVoice(gender, index) {
+  const list = englishVoices();
+  if (list.length < 2) return list[0] || null;
+  const re = gender === "f" ? FEMALE : gender === "m" ? MALE : null;
+  const fits = re ? list.filter((v) => re.test(v.name) && !(gender === "m" && /female/i.test(v.name))) : [];
+  const pool = fits.length ? fits : list;
+  const nice = pool.filter((v) => NICE.test(v.name));
+  const ranked = [...nice, ...pool.filter((v) => !nice.includes(v))];
+  return ranked[index % ranked.length];
+}
+
 let token = 0;
 
 /**
@@ -69,7 +84,7 @@ export function speakParts(parts, { onPart } = {}) {
       if (!part.text) return next();
       onPart?.(part.idx);
       const lang = part.lang === "fr" ? "fr" : "en";
-      const voice = chooseVoice(lang);
+      const voice = part.cast ? castVoice(part.cast.gender, part.cast.index) : chooseVoice(lang);
       if (!voice && lang === "fr") return next(); // no French voice: skip coach lines
       const u = new SpeechSynthesisUtterance(part.text);
       if (voice) u.voice = voice;
@@ -144,9 +159,15 @@ function ac() {
   return ctx;
 }
 
+// The app's own sounds, so that the voice watch (voice.js) does not take them for somebody speaking.
+let soundUntil = 0;
+const sounding = (seconds) => (soundUntil = Math.max(soundUntil, Date.now() + seconds * 1000 + 400));
+export const appSounding = () => Date.now() < soundUntil || !!synth?.speaking;
+
 function tone(freq, dur, { type = "sine", vol = 0.2, at = 0, slide, attack = 0.005 } = {}) {
   const c = ac();
   if (!c) return;
+  if (dur > 0.06) sounding(at + dur); // the click of a key is too short to be taken for a voice
   const t = c.currentTime + at;
   const o = c.createOscillator();
   const g = c.createGain();
@@ -165,6 +186,7 @@ function noise(dur, { vol = 0.2, at = 0, freq = 1200, q = 0.8, type = "bandpass"
   const c = ac();
   if (!c) return;
   const t = c.currentTime + at;
+  sounding(at + dur);
   const len = Math.floor(c.sampleRate * dur);
   const buf = c.createBuffer(1, len, c.sampleRate);
   const d = buf.getChannelData(0);
@@ -255,6 +277,7 @@ export const sfx = {
     if (!on()) return;
     const c = ac();
     if (!c) return;
+    sounding(2.2);
     const syllables = [[300, 0], [285, 0.17], [270, 0.34], [255, 0.51], [240, 0.68], [300, 0.95], [230, 1.12], [200, 1.32], [150, 1.6]];
     syllables.forEach(([f, at], i) => {
       const t = c.currentTime + at;

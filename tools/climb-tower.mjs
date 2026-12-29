@@ -1,31 +1,60 @@
 // The whole Tower in a real browser, like a perfect player: floors 1 to 49 answered correctly (a test build exposes
-// the current question), original essays on the writing floors (tests/fixtures/tower-essays.json), then the full
-// C2 mock exam at the top. Checks that every right answer is accepted, that a surprise floor appears after each
-// floor past the 5th, that no heart is lost, and that the victory screen comes at the end.
-// Usage: node tools/climb-tower.mjs [--from N] [--shots]   (about 10 minutes for the whole climb)
+// the current question), original essays on the writing floors (tests/fixtures/tower-essays.json), then the final
+// C2 exam (with a test vault) and Faycal's signature. Checks that every right answer is accepted, that a surprise
+// floor appears after each floor past the 5th, that no heart is lost, and that the victory screen comes at the end.
+// Usage: node tools/climb-tower.mjs [--from N] [--to M] [--shots]
+//        node tools/climb-tower.mjs --jobs 6   (the whole climb, shared between 6 browsers)
 import { chromium } from "playwright-core";
-import { execSync } from "node:child_process";
+import { micArgs } from "./fake-mic.mjs";
+import { execSync, spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { mkdirSync, existsSync, readFileSync } from "node:fs";
 import { floorSpec, FLOORS, VISIBLE, TOWER_LIVES } from "../src/tower.js";
 import { gapWords } from "../src/fill.js";
+import { START, SIGN } from "./test-vault.mjs";
+import { passExam, signExam } from "./exam-player.mjs";
 
 const arg = (name, def) => {
   const i = process.argv.indexOf(name);
   return i > 0 ? Number(process.argv[i + 1]) : def;
 };
 const from = arg("--from", 1);
+/** The climb stops once this floor is won (the victory screen for the last one). */
+const to = arg("--to", FLOORS);
+const jobs = arg("--jobs", 0);
 const shots = process.argv.includes("--shots");
 mkdirSync("shots", { recursive: true });
 
-execSync("node build.mjs", { env: { ...process.env, MB_TEST: "1", OUT_PREFIX: "test" }, stdio: "inherit" });
-const file = resolve("dist/test-standalone.html");
+if (!process.env.NO_BUILD) {
+  execSync("node tools/test-vault.mjs");
+  execSync("node build.mjs", { env: { ...process.env, MB_TEST: "1", OUT_PREFIX: "climb", EXAM_VAULT: resolve("dist/test-vault.json") }, stdio: "inherit" });
+}
+const file = resolve("dist/climb-standalone.html");
+if (jobs > 1) {
+  const size = Math.ceil(FLOORS / jobs);
+  const codes = await Promise.all(
+    Array.from({ length: jobs }, (_, i) => [i * size + 1, Math.min(FLOORS, (i + 1) * size)]).filter(([a]) => a <= FLOORS).map(
+      ([a, b]) =>
+        new Promise((done) => {
+          const p = spawn(process.execPath, [process.argv[1], "--from", a, "--to", b, ...(shots ? ["--shots"] : [])].map(String), { env: { ...process.env, NO_BUILD: "1" } });
+          let out = "";
+          p.stdout.on("data", (d) => (out += d));
+          p.stderr.on("data", (d) => (out += d));
+          p.on("close", (code) => {
+            console.log(`floors ${a}-${b}: ${out.trim().split("\n").filter((l) => !/^floor /.test(l)).join(" · ")}`);
+            done(code);
+          });
+        }),
+    ),
+  );
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
 const essays = JSON.parse(readFileSync("tests/fixtures/tower-essays.json", "utf8")).essays;
 const essayOf = (n) => essays.find((e) => e.floors.includes(n));
 const prompts = Object.fromEntries(essays.flatMap((e) => e.floors.map((n) => [n, e.prompt])));
 
 const CANDIDATES = [process.env.PW_CHROME, "/opt/pw-browsers/chromium-1194/chrome-linux/chrome", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].filter(Boolean);
-const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)) });
+const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)), args: micArgs() });
 const ctx = await browser.newContext({ viewport: { width: 1100, height: 860 }, reducedMotion: "reduce" });
 const page = await ctx.newPage();
 page.setDefaultTimeout(10000);
@@ -54,6 +83,7 @@ await page.evaluate(({ from, prompts, visibleFloors, lives }) => {
   const g = JSON.parse(localStorage.getItem("mission-bilingue:global"));
   const key = `mission-bilingue:p:${g.activeId}`;
   const s = JSON.parse(localStorage.getItem(key));
+  s.settings.micTold = true;
   for (let L = 1; L <= 11; L++) s.bosses[L] = { defeated: true, at: new Date().toISOString() };
   s.tower = { floor: from, lives: lives, maxLives: lives, best: from, resets: 0, won: false, wonAt: "", shown: Math.max(visibleFloors, from), pending: 0, prompts };
   localStorage.setItem(key, JSON.stringify(s));
@@ -95,32 +125,9 @@ async function answerQuestion() {
   await page.waitForSelector(".feedback", { state: "hidden" });
 }
 
-async function answerC2Part() {
-  const { partId, item } = await page.evaluate(() => window.__mbItem);
-  if (["part1", "part2", "part3"].includes(partId)) {
-    for (let i = 0; i < item.gaps.length; i++) {
-      const g = item.gaps[i];
-      if (partId === "part1") await page.selectOption(`select[aria-label="Trou ${i + 1}"]`, String(g.answer));
-      else await page.fill(`input[aria-label="Trou ${i + 1}"]`, g.answer[0]);
-    }
-  } else if (partId === "reading5" || partId === "listening") {
-    for (let i = 0; i < item.questions.length; i++) await page.locator(".c2-q").nth(i).locator(`input[value="${item.questions[i].answer}"]`).check();
-  } else if (partId === "reading6") {
-    for (let i = 0; i < item.answer.length; i++) await page.selectOption(`select[aria-label="Paragraphe manquant ${i + 1}"]`, String(item.answer[i]));
-  } else if (partId === "reading7") {
-    for (let i = 0; i < item.statements.length; i++) await page.selectOption(`select[aria-label="Affirmation ${i + 1}"]`, item.statements[i].answer);
-  } else throw new Error(`unknown C2 part ${partId}`);
-  await page.click(".c2-ex >> text=Corriger");
-  const score = await page.locator(".c2-score").innerText();
-  const [good, all] = score.split("/").map((x) => Number(x.trim()));
-  if (good !== all) throw new Error(`C2 ${partId} ${item.id}: ${score} with the answer key`);
-  await page.click(".c2-continue");
-  return partId;
-}
-
 // ---------- The climb: act on whatever screen is shown ----------
 const reveals = [];
-const c2Parts = [];
+let examDone = false;
 let floor = from;
 let lastFloor = 0;
 let idle = 0;
@@ -143,9 +150,11 @@ for (let guard = 0; guard < 6000; guard++) {
       idle = 0;
       continue;
     }
-    if (await visible(".dialog")) {
-      await page.click(".dialog >> text=Je suis prêt(e)");
-      await page.waitForSelector(".dialog-wrap", { state: "detached" });
+    if (to < FLOORS && ((await visible(".tower-won")) || (await visible(".tower-banner.ok"))) && (await towerState()).floor > to) break;
+    if (await visible("#exam-code")) {
+      await passExam(page, START[0]);
+      await signExam(page, SIGN[0]);
+      examDone = true;
       idle = 0;
       continue;
     }
@@ -156,11 +165,6 @@ for (let guard = 0; guard < 6000; guard++) {
     }
     if (await visible(".quiz .q-card") && !(await page.locator(".q-mount.answered").count())) {
       await answerQuestion();
-      idle = 0;
-      continue;
-    }
-    if (await visible(".c2-ex .c2-text, .c2-ex .c2-q, .c2-ex .c2-match")) {
-      c2Parts.push(await answerC2Part());
       idle = 0;
       continue;
     }
@@ -184,6 +188,7 @@ for (let guard = 0; guard < 6000; guard++) {
       if (!(await page.locator(".tower-banner.ok").count())) throw new Error(`writing floor ${t.floor} failed: ${await page.locator(".tower-banner").innerText()}`);
       if (shots && t.floor === 45) await page.screenshot({ path: "shots/climb-writing-45.png" });
       const after = await towerState();
+      if (to < FLOORS && after.floor > to) break;
       const label = await page.locator(".w-report .result-actions .btn-primary").innerText();
       const expected = after.floor > after.shown && after.floor < FLOORS ? "Affronter le boss final" : `Monter à l'étage ${after.floor}`;
       if (!label.includes(expected)) errors.push(`writing floor ${t.floor} won: button "${label}" instead of "${expected}"`);
@@ -193,6 +198,7 @@ for (let guard = 0; guard < 6000; guard++) {
     }
     if (await visible(".tower-intro")) {
       await page.click("text=Combattre");
+      await page.waitForSelector(".arena"); // the fight starts once the microphone is on
       idle = 0;
       continue;
     }
@@ -208,6 +214,7 @@ for (let guard = 0; guard < 6000; guard++) {
         lastFloor = floor;
       }
       await page.click(".tower-go");
+      await page.waitForSelector(".tower-go", { state: "detached" }); // a writing floor opens once the microphone is on
       idle = 0;
       continue;
     }
@@ -221,17 +228,20 @@ for (let guard = 0; guard < 6000; guard++) {
   }
 }
 
-if (await visible(".tower-victory")) {
+if (to < FLOORS) {
+  const t = await towerState();
+  if (t.floor !== to + 1 || t.lives !== TOWER_LIVES) errors.push(`stopped on floor ${t.floor} with ${t.lives} hearts`);
+} else if (await visible(".tower-victory")) {
   const t = await towerState();
   const txt = await page.locator(".tower-victory").innerText();
   if (!/PlayStation/.test(txt) || !/25 \$/.test(txt)) errors.push("victory without the reward");
   if (!t.won || t.lives !== TOWER_LIVES || t.resets) errors.push(`final state: ${JSON.stringify(t)}`);
   if (shots) await page.screenshot({ path: "shots/climb-victory.png" });
 } else errors.push(`no victory (stopped on floor ${floor})`);
-const wantReveals = Array.from({ length: FLOORS - 1 }, (_, i) => i + 1).filter((n) => n > Math.max(VISIBLE, from));
+const wantReveals = Array.from({ length: FLOORS - 1 }, (_, i) => i + 1).filter((n) => n > Math.max(VISIBLE, from) && n <= to);
 if (reveals.join() !== wantReveals.join()) errors.push(`reveals ${reveals.join(",")} (expected ${wantReveals.join(",")})`);
-if (c2Parts.length !== 8) errors.push(`C2 parts played outside the quiz: ${c2Parts.join(",")}`);
-console.log(`${answered} questions answered, ${reveals.length} surprise floors, C2 parts: ${c2Parts.join(" ")}, ${Math.round((Date.now() - started) / 1000)} s`);
+if (to === FLOORS && !examDone) errors.push("the final exam was not played");
+console.log(`${answered} questions answered, ${reveals.length} surprise floors, final exam: ${examDone ? "passed" : "no"}, ${Math.round((Date.now() - started) / 1000)} s`);
 await browser.close();
 console.log(errors.length ? errors.join("\n") : "NO ERRORS");
 process.exit(errors.length ? 1 : 0);

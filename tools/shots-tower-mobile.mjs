@@ -1,13 +1,14 @@
 // Phone-size screenshots of the Tower screens (map card, tower, surprise, drama, collapse, victory, final dialog).
 // Usage: node tools/shots-tower-mobile.mjs [index.html]
 import { chromium } from "playwright-core";
+import { micArgs } from "./fake-mic.mjs";
 import { resolve } from "node:path";
 import { existsSync, mkdirSync } from "node:fs";
 
 const file = resolve(process.argv[2] || "index.html");
 mkdirSync("shots", { recursive: true });
 const CANDIDATES = [process.env.PW_CHROME, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].filter(Boolean);
-const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)) });
+const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)), args: micArgs() });
 const ctx = await browser.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 const errors = [];
@@ -34,6 +35,7 @@ await page.click("text=Monter à bord");
 await page.click("text=Je débute de zéro");
 await page.waitForSelector(".map");
 await patch((s) => {
+  s.settings.micTold = true;
   for (let L = 1; L <= 11; L++) s.bosses[L] = { defeated: true, at: new Date().toISOString() };
   s.tower = { floor: 7, lives: 6, best: 7, resets: 1, won: false, wonAt: "", shown: 6, pending: 0 };
 });
@@ -64,10 +66,10 @@ await page.click(".drama-btn");
 await patch((s) => Object.assign(s.tower, { floor: 50, shown: 49, lives: 2 }));
 await page.click(".next-card.tower-hero");
 await page.click(".tower-go");
-await page.waitForSelector(".dialog");
-await page.screenshot({ path: "shots/m-07-final-dialog.png" });
-await page.click(".dialog >> text=Plus tard");
-await patch((s) => Object.assign(s.tower, { won: true, wonAt: new Date().toISOString() }));
+await page.waitForSelector("#exam-code");
+await page.screenshot({ path: "shots/m-07-final-lobby.png", fullPage: true });
+await overflow("final lobby");
+await patch((s) => Object.assign(s.tower, { won: true, wonAt: new Date().toISOString(), verified: { at: new Date().toISOString(), code: "V01" } }));
 await page.click("#line-12 .tower-card");
 await page.waitForSelector(".tower-victory");
 await page.waitForTimeout(600);

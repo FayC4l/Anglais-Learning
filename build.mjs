@@ -39,6 +39,13 @@ for (const f of readdirSync(contentDir)) {
 }
 for (const [k, f] of [["placement", "placement.json"], ["writing", "writing.json"], ["humor", "humor.json"], ["wordform", "wordform.json"], ["c2uoe", "c2-uoe.json"], ["c2papers", "c2-papers.json"], ["mentor", "mentor.json"]]) extra[k] = readOpt(f);
 
+// The final exam, sealed (see tools/seal-exam.mjs). Tests give another vault, whose codes are known.
+const vaultPath = process.env.EXAM_VAULT || join(contentDir, "exam-vault.json");
+extra.examVault = existsSync(vaultPath) ? JSON.parse(readFileSync(vaultPath, "utf8")) : null;
+// Recordings of the practice listening tasks (audio/c2/<id>.mp3), when they have been produced.
+const audioDir = join(root, "audio/c2");
+extra.audio = existsSync(audioDir) ? Object.fromEntries(readdirSync(audioDir).filter((f) => f.endsWith(".mp3")).map((f) => [f.slice(0, -4), `audio/c2/${f}`])) : {};
+
 const dict = buildDictionary(root, levels);
 
 const js = await build({

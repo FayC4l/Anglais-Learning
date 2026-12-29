@@ -2,6 +2,7 @@
 // by reloading the page, the collapse, a surprise floor, a failed writing boss, the victory screen.
 // Usage: node tools/smoke-tower.mjs [index.html] [--shots]
 import { chromium } from "playwright-core";
+import { micArgs } from "./fake-mic.mjs";
 import { resolve } from "node:path";
 import { mkdirSync, existsSync } from "node:fs";
 import { TOWER_LIVES } from "../src/tower.js";
@@ -10,7 +11,7 @@ const file = resolve(process.argv[2] && !process.argv[2].startsWith("--") ? proc
 const shots = process.argv.includes("--shots");
 mkdirSync("shots", { recursive: true });
 const CANDIDATES = [process.env.PW_CHROME, "/opt/pw-browsers/chromium-1194/chrome-linux/chrome", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].filter(Boolean);
-const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)) });
+const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)), args: micArgs() });
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1100, height: 860 } });
 const page = await ctx.newPage();
@@ -77,6 +78,7 @@ await step("setup a player at level 12", async () => {
   await page.click("text=Je débute de zéro");
   await page.waitForSelector(".map");
   await patch((s) => {
+    s.settings.micTold = true;
     for (let L = 1; L <= 11; L++) s.bosses[L] = { defeated: true, at: new Date().toISOString() };
   });
   await page.waitForSelector("#line-12 .tower-card");
@@ -212,7 +214,7 @@ await step("the lessons of the block can be revised, level 12 included", async (
   await page.waitForSelector(".map");
 });
 await step("victory screen with the reward", async () => {
-  await patch((s) => Object.assign(s.tower, { won: true, wonAt: new Date().toISOString() }));
+  await patch((s) => Object.assign(s.tower, { won: true, wonAt: new Date().toISOString(), verified: { at: new Date().toISOString(), code: "V01" } }));
   await page.click("#line-12 .tower-card");
   await page.waitForSelector(".tower-victory");
   const txt = await page.locator(".victory-reward").innerText();

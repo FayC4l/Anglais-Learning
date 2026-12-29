@@ -1,6 +1,7 @@
 // Phone-size screenshots of the main screens in DARK mode (prefers-color-scheme: dark), for a visual check.
 // Usage: node tools/shots-dark.mjs [index.html] [--light]   → shots/dark-*.png
 import { chromium } from "playwright-core";
+import { micArgs } from "./fake-mic.mjs";
 import { resolve } from "node:path";
 import { existsSync, mkdirSync } from "node:fs";
 
@@ -8,7 +9,7 @@ const file = resolve(process.argv[2] && !process.argv[2].startsWith("--") ? proc
 const scheme = process.argv.includes("--light") ? "light" : "dark";
 mkdirSync("shots", { recursive: true });
 const CANDIDATES = [process.env.PW_CHROME, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].filter(Boolean);
-const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)) });
+const browser = await chromium.launch({ executablePath: CANDIDATES.find((p) => existsSync(p)), args: micArgs() });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, colorScheme: scheme, reducedMotion: "reduce" });
 const page = await ctx.newPage();
 page.setDefaultTimeout(10000);
@@ -59,6 +60,7 @@ await page.click("text=Monter à bord");
 await page.click("text=Je débute de zéro");
 await page.waitForSelector(".map");
 await patch((s) => {
+  s.settings.micTold = true;
   for (let L = 1; L <= 11; L++) s.bosses[L] = { defeated: true, at: new Date().toISOString() };
   s.tower = { floor: 6, lives: 187, maxLives: 200, best: 6, resets: 0, won: false, wonAt: "", shown: 5, pending: 0 };
   s.alerts = [{ at: new Date().toISOString(), screen: "tower", how: "test" }];
@@ -122,9 +124,12 @@ await step("c2 exercise", async () => {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector(".map");
   await page.click("text=Prépa C2");
+  await page.waitForSelector(".c2-parts");
+  await page.waitForTimeout(500);
+  await shot("c2-home");
   await page.click(".c2-part >> text=Part 1");
   await page.waitForSelector(".c2-ex");
-  await shot("c2-exercise-watermark");
+  await shot("c2-exercise");
 });
 await step("profile", async () => {
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -134,7 +139,7 @@ await step("profile", async () => {
   await shot("profile");
 });
 await step("victory", async () => {
-  await patch((s) => Object.assign(s.tower, { won: true, wonAt: new Date().toISOString() }));
+  await patch((s) => Object.assign(s.tower, { won: true, wonAt: new Date().toISOString(), verified: { at: new Date().toISOString(), code: "V01" } }));
   await page.click("#line-12 .tower-card");
   await page.waitForSelector(".tower-victory");
   await page.waitForTimeout(500);
